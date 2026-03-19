@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Cumple Fotos</title>
+
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+
+  <style>
+    body { font-family: Arial; text-align: center; background:#111; color:white; }
+    button { padding:15px; font-size:18px; margin:10px; border-radius:10px; }
+    img { width:200px; margin:10px; border-radius:10px; }
+    input { padding:10px; margin:10px; }
+  </style>
+</head>
+
+<body>
+
+<h1>📸 Subí tus fotos</h1>
+
+<input type="file" id="fileInput" />
+<br>
+<input type="text" id="nameInput" placeholder="Tu nombre (opcional)" />
+<br>
+<button id="btnSubir">Subir</button>
+
+<h2>Galería en vivo</h2>
+<div id="galeria"></div>
+
+<script>
+const { createClient } = supabase;
+
+const supabaseClient = createClient(
+  "https://yhxrxlhmgwtdszikxjap.supabase.co",
+  "sb_publishable_LSj_IhUYmGDnsrgaLOt43Q_O6LtDxco"
+);
+
+document.getElementById("btnSubir").addEventListener("click", subirFoto);
+
+async function subirFoto() {
+  console.log("click funcionando");
+
+  const file = document.getElementById("fileInput").files[0];
+  const name = document.getElementById("nameInput").value;
+
+  if (!file) {
+    alert("Seleccioná una foto");
+    return;
+  }
+
+  const fileName = Date.now() + ".jpg";
+
+  const { error } = await supabaseClient.storage
+    .from("fotos")
+    .upload(fileName, file);
+
+  if (error) {
+    console.log(error);
+    alert("Error subiendo");
+    return;
+  }
+
+  const { data } = supabaseClient.storage
+    .from("fotos")
+    .getPublicUrl(fileName);
+
+  await supabaseClient.from("photos").insert([
+    { url: data.publicUrl, name }
+  ]);
+
+  alert("Foto subida!");
+
+  cargarFotos();
+}
+
+async function cargarFotos() {
+  const { data } = await supabaseClient
+    .from("photos")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  const galeria = document.getElementById("galeria");
+  galeria.innerHTML = "";
+
+  data.forEach(foto => {
+    const img = document.createElement("img");
+    img.src = foto.url;
+    galeria.appendChild(img);
+  });
+}
+
+cargarFotos();
+</script>
+
+</body>
+</html>
